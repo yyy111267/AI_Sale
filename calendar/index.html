@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日程管理 - AI CRM</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --brand-primary: #3370ff;
+            --brand-purple: #7c3aed;
+            --brand-purple-gradient: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+            --brand-orange: #f97316;
+            --bg-body: #f5f6f7;
+            --bg-sidebar: #1e2329;
+            --text-main: #1f2329;
+            --text-sec: #646a73;
+            --border: #dee0e3;
+            --card-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* === 侧边栏 === */
+        .app-sidebar { width: 240px; background: var(--bg-sidebar); color: #fff; display: flex; flex-direction: column; flex-shrink: 0; z-index: 50; transition: transform 0.3s ease, width 0.3s ease; }
+        .app-sidebar.collapsed { transform: translateX(-100%); width: 0; }
+        .sidebar-header { height: 60px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 1.4rem; font-weight: 800; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .sidebar-toggle { background: transparent; border: none; color: #9ca3af; cursor: pointer; font-size: 1.2rem; padding: 8px; border-radius: 6px; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
+        .sidebar-toggle:hover { background: rgba(255,255,255,0.12); color: white; }
+        .nav-menu { padding: 20px 10px; flex: 1; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 5px; border-radius: 8px; color: #9ca3af; cursor: pointer; text-decoration: none; font-size: 0.95rem; font-weight: 500; transition: 0.2s; }
+        .nav-item:hover { background: rgba(255,255,255,0.12); color: white; }
+        .nav-item.active { background: var(--brand-primary); color: white; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); }
+        
+        .sidebar-expand-btn { 
+            position: fixed; 
+            left: 0; 
+            top: 50%; 
+            transform: translateY(-50%); 
+            width: 40px; 
+            height: 60px; 
+            background: var(--bg-sidebar); 
+            color: #fff; 
+            border: none; 
+            border-radius: 0 8px 8px 0; 
+            cursor: pointer; 
+            z-index: 51; 
+            display: none; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 1.2rem; 
+            box-shadow: 2px 0 8px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+            opacity: 0;
+        }
+        .sidebar-expand-btn:hover { 
+            background: var(--brand-primary); 
+            box-shadow: 2px 0 12px rgba(51, 112, 255, 0.3);
+            transform: translateY(-50%) translateX(2px);
+        }
+        .sidebar-expand-btn.show { 
+            display: flex; 
+            opacity: 1;
+            animation: slideInFromLeft 0.3s ease;
+        }
+        @keyframes slideInFromLeft {
+            from {
+                opacity: 0;
+                transform: translateY(-50%) translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(-50%) translateX(0);
+            }
+        }
+
+        /* === 主区域 === */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; background: var(--bg-body); overflow: hidden; position: relative; }
+        .top-header { height: 60px; background: white; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 30px; flex-shrink: 0; }
+        .header-left { display: flex; align-items: center; }
+        .user-avatar { width: 32px; height: 32px; background: var(--brand-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 0.8rem; font-weight: bold; }
+        .page-title { font-size: 1.2rem; font-weight: 700; color: var(--text-main); }
+
+        /* === 任务管理页面样式 === */
+        .tasks-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .tasks-title { font-size: 1.8rem; font-weight: 800; color: #111827; }
+        .tasks-view-toggle { display: flex; gap: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 4px; }
+        .tasks-view-btn { padding: 6px 12px; border: none; background: transparent; border-radius: 6px; cursor: pointer; font-size: 0.9rem; color: #6b7280; transition: 0.2s; }
+        .tasks-view-btn.active { background: var(--brand-primary); color: #fff; }
+        .tasks-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+        .task-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; box-shadow: var(--card-shadow); transition: 0.2s; cursor: pointer; }
+        .task-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); transform: translateY(-2px); }
+        .task-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .task-title { font-size: 1rem; font-weight: 700; color: #111827; margin-bottom: 8px; }
+        .task-source { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; background: #e0f2fe; color: #0369a1; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+        .task-source:hover { background: #bfdbfe; }
+        .task-description { color: #6b7280; font-size: 0.9rem; line-height: 1.5; margin-bottom: 12px; }
+        .task-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .task-tag { padding: 4px 8px; background: #f3f4f6; color: #374151; border-radius: 6px; font-size: 0.8rem; }
+        .task-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid #f3f4f6; }
+        .task-deadline { font-size: 0.85rem; color: #ef4444; font-weight: 600; }
+        .task-status { padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; }
+        .task-status.pending { background: #fef3c7; color: #92400e; }
+        .task-status.in-progress { background: #dbeafe; color: #1e40af; }
+        .task-status.completed { background: #dcfce7; color: #166534; }
+        .task-detail-modal { background: white; width: 90%; max-width: 640px; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); position: relative; }
+        .task-detail-header { background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; }
+        .task-detail-title { font-size: 1.2rem; font-weight: 700; color: #1f2329; }
+        .task-detail-body { padding: 24px; font-size: 0.95rem; color: #374151; line-height: 1.6; }
+        .task-detail-row { margin-bottom: 6px; }
+        .task-detail-label { font-weight: 600; color: #111827; margin-right: 4px; }
+        .task-detail-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px 20px; border-top: 1px solid #e5e7eb; background: #f9fafb; }
+        .task-btn { min-width: 96px; padding: 8px 16px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid transparent; }
+        .task-btn-delete { background: #fee2e2; border-color: #fecaca; color: #b91c1c; }
+        .task-btn-delete:hover { background: #fecaca; }
+        .task-btn-complete { background: #dcfce7; border-color: #bbf7d0; color: #166534; }
+        .task-btn-complete:hover { background: #bbf7d0; }
+        .task-btn-confirm { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; }
+        .task-btn-confirm:hover { background: #2563eb; }
+        
+        /* === 任务创建模态框样式 === */
+        .task-create-modal { background: white; width: 90%; max-width: 600px; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); position: relative; }
+        .task-create-header { background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; }
+        .task-create-title { font-size: 1.2rem; font-weight: 700; color: #1f2329; }
+        .task-create-body { padding: 24px; }
+        .task-form-group { margin-bottom: 20px; }
+        .task-form-label { display: block; font-size: 0.9rem; font-weight: 600; color: #374151; margin-bottom: 8px; }
+        .task-form-label .ai-badge { display: inline-block; margin-left: 8px; padding: 2px 6px; background: #dbeafe; color: #1e40af; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }
+        .task-form-input { width: 100%; padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 0.95rem; color: #1f2937; outline: none; transition: 0.2s; box-sizing: border-box; }
+        .task-form-input:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(51, 112, 255, 0.1); }
+        .task-form-textarea { width: 100%; min-height: 100px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 0.95rem; color: #1f2937; outline: none; resize: vertical; font-family: inherit; line-height: 1.6; transition: 0.2s; box-sizing: border-box; }
+        .task-form-textarea:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px rgba(51, 112, 255, 0.1); }
+        .task-related-objects { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; }
+        .task-related-tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: #e0e7ff; color: #4338ca; border-radius: 6px; font-size: 0.85rem; font-weight: 600; }
+        .task-form-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #e5e7eb; }
+        .attitude-modal-close { font-size: 1.5rem; cursor: pointer; color: #64748b; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: 0.2s; }
+        .attitude-modal-close:hover { background: rgba(0,0,0,0.1); }
+
+        /* Modal 样式 */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: none; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.2s; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        /* === 视图容器 === */
+        .view-container { flex: 1; position: relative; overflow: hidden; }
+        #calendar-view, #prep-view, #post-view, #replay-view { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+        #calendar-view { display: flex; flex-direction: column; padding: 20px; box-sizing: border-box; }
+        #prep-view, #post-view { background: var(--bg-body); overflow-y: auto; padding-bottom: 40px; z-index: 10; display: none; }
+        #replay-view { background: #fff; z-index: 10; display: none; flex-direction: row; }
+        
+        /* === 会议回放视图样式 === */
+        .playback-container { display: flex; width: 100%; height: 100%; }
+        
+        /* 左侧视频区 */
+        .pb-left { flex: 1; background: #fff; display: flex; flex-direction: column; padding: 20px; border-right: 1px solid var(--border); overflow-y: auto; }
+        .pb-header { margin-bottom: 20px; display: flex; align-items: center; gap: 15px; }
+        .pb-title { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+        .btn-back-replay { background: transparent; border: 1px solid #ddd; color: #666; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
+        .btn-back-replay:hover { background: #f5f5f5; border-color: var(--brand-primary); color: var(--brand-primary); }
+        
+        .video-wrapper { 
+            width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 8px; margin-bottom: 20px; position: relative; 
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+        .video-play-icon { font-size: 4rem; color: rgba(255,255,255,0.8); cursor: pointer; transition: 0.2s; }
+        .video-play-icon:hover { color: rgba(255,255,255,1); transform: scale(1.1); }
+        .video-overlay-ui { 
+            position: absolute; bottom: 0; left: 0; right: 0; height: 50px; 
+            background: linear-gradient(transparent, rgba(0,0,0,0.7)); 
+            display: flex; align-items: center; padding: 0 20px; gap: 15px; color: white; 
+        }
+        .video-progress { flex: 1; height: 4px; background: rgba(255,255,255,0.3); border-radius: 2px; position: relative; cursor: pointer; }
+        .video-progress-bar { position: absolute; left: 0; top: 0; height: 100%; background: var(--brand-primary); border-radius: 2px; width: 28.3%; }
+        .video-time { font-size: 0.85rem; white-space: nowrap; }
+        .video-controls { display: flex; align-items: center; gap: 15px; }
+        .video-controls i { cursor: pointer; font-size: 1rem; transition: 0.2s; }
+        .video-controls i:hover { transform: scale(1.2); }
+        
+        /* 内容标签（章节/发言人/话题）- 胶囊形按钮 */
+        .content-tabs { display: flex; gap: 8px; margin-bottom: 20px; align-items: center; }
+        .content-tab { 
+            padding: 8px 16px; 
+            border: none; 
+            background: #f3f4f6; 
+            color: #4b5563; 
+            font-size: 0.9rem; 
+            font-weight: 600; 
+            cursor: pointer; 
+            border-radius: 20px; 
+            transition: all 0.2s ease; 
+            white-space: nowrap;
+        }
+        .content-tab:hover { 
+            background: #e5e7eb; 
+            color: #374151; 
+        }
+        .content-tab.active { 
+            background: #2563eb; 
+            color: white; 
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+        }
+        
+        /* 发言人时间轴 */
+        .speaker-timeline-box { margin-top: 10px; padding: 15px 0; }
+        .speaker-timeline-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 15px; color: #333; }
+        .st-row { display: flex; align-items: center; margin-bottom: 16px; height: 40px; }
+        .st-avatar { 
+            width: 40px; 
+            height: 40px; 
+            border-radius: 50%; 
+            margin-right: 12px; 
+            background: #ddd; 
+            overflow: hidden; 
+            flex-shrink: 0; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-weight: bold; 
+            color: white; 
+            font-size: 0.85rem; 
+        }
+        .st-name { 
+            width: 120px; 
+            font-size: 0.9rem; 
+            font-weight: 600; 
+            color: #333; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+            white-space: nowrap; 
+            flex-shrink: 0; 
+        }
+        .st-track { 
+            flex: 1; 
+            height: 4px; 
+            background: #e5e7eb; 
+            border-radius: 2px; 
+            position: relative; 
+            margin-left: 12px; 
+            overflow: visible; 
+        }
+        .st-segment { 
+            position: absolute; 
+            top: 0; 
+            bottom: 0; 
+            border-radius: 2px; 
+            background: #2563eb; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+        }
+        .st-segment:hover { 
+            background: #1d4ed8; 
+            transform: scaleY(1.5); 
+        }
+        
+        /* 右侧速记区 */
+        .pb-right { width: 420px; background: #fff; display: flex; flex-direction: column; height: 100%; border-left: 1px solid var(--border); }
+        .trans-tabs { display: flex; border-bottom: 1px solid #eee; padding: 0 15px; height: 50px; align-items: center; gap: 20px; flex-shrink: 0; }
+        .trans-tab { font-size: 0.95rem; color: #666; cursor: pointer; padding: 14px 0; border-bottom: 2px solid transparent; font-weight: 500; transition: 0.2s; position: relative; }
+        .trans-tab:hover { color: var(--brand-primary); }
+        .trans-tab.active { color: var(--brand-primary); border-bottom-color: var(--brand-primary); }
+        .trans-tab.active.ai-assistant { 
+            color: #e11d48; 
+            border: 2px solid #e11d48; 
+            border-radius: 6px; 
+            padding: 12px 16px; 
+            margin: -2px;
+            border-bottom: 2px solid #e11d48;
+        }
+        
+        .trans-search { padding: 15px; border-bottom: 1px solid #f5f5f5; flex-shrink: 0; }
+        .search-input { width: 100%; background: #f5f6f7; border: none; padding: 8px 12px; border-radius: 6px; font-size: 0.9rem; color: #333; outline: none; box-sizing: border-box; }
+        .search-input:focus { background: #fff; box-shadow: 0 0 0 2px rgba(51, 112, 255, 0.1); }
+        
+        .trans-list { flex: 1; overflow-y: auto; padding: 15px; }
+        .trans-item { display: flex; gap: 12px; margin-bottom: 25px; cursor: pointer; padding: 5px; border-radius: 6px; transition: 0.2s; }
+        .trans-item:hover { background: #f9fafb; }
+        .ti-avatar { width: 36px; height: 36px; border-radius: 8px; background: #eee; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 0.8rem; }
+        .ti-content { flex: 1; }
+        .ti-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .ti-name { font-weight: 700; font-size: 0.9rem; color: #333; }
+        .ti-time { font-size: 0.8rem; color: #999; }
+        .ti-text { font-size: 0.95rem; color: #444; line-height: 1.6; }
+        .ti-text.highlight { background: #dbeafe; color: #1e40af; padding: 2px 6px; border-radius: 4px; font-weight: 500; }
+        
+        /* 内容面板切换 */
+        .content-panel { display: none; }
+        .content-panel.active { display: block; }
+        
+        /* 智能纪要样式 */
+        .summary-panel { padding: 20px; }
+        .summary-dropdown { margin-bottom: 20px; }
+        .summary-dropdown-btn { 
+            width: 100%; 
+            padding: 12px 16px; 
+            background: #f9fafb; 
+            border: 1px solid #e5e7eb; 
+            border-radius: 8px; 
+            font-size: 0.95rem; 
+            font-weight: 600; 
+            color: #374151; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            transition: 0.2s; 
+        }
+        .summary-dropdown-btn:hover { background: #f3f4f6; border-color: var(--brand-primary); }
+        .summary-content { margin-top: 20px; }
+        .summary-section { margin-bottom: 24px; }
+        .summary-section-title { font-size: 1.1rem; font-weight: 700; color: #111827; margin-bottom: 12px; }
+        .summary-section-list { list-style: none; padding: 0; margin: 0; }
+        .summary-section-list li { 
+            padding: 10px 0; 
+            border-bottom: 1px solid #f3f4f6; 
+            color: #374151; 
+            line-height: 1.6; 
+            font-size: 0.95rem; 
+        }
+        .summary-section-list li:last-child { border-bottom: none; }
+        
+        /* AI小助手样式 */
+        .assistant-panel { 
+            padding: 20px; 
+            display: flex; 
+            flex-direction: column; 
+            height: 100%; 
+            box-sizing: border-box; 
+        }
+        .assistant-close { 
+            align-self: flex-end; 
+            background: transparent; 
+            border: none; 
+            color: #6b7280; 
+            cursor: pointer; 
+            font-size: 1.2rem; 
+            padding: 5px; 
+            border-radius: 4px; 
+            transition: 0.2s; 
+            flex-shrink: 0; 
+        }
+        .assistant-close:hover { background: #f3f4f6; color: #374151; }
+        .assistant-welcome { 
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); 
+            border: 1px solid #bfdbfe; 
+            border-radius: 12px; 
+            padding: 24px; 
+            margin-top: 20px; 
+            flex: 1; 
+            overflow-y: auto; 
+            min-height: 0; 
+            scrollbar-width: thin; 
+            scrollbar-color: #bfdbfe transparent; 
+        }
+        .assistant-welcome::-webkit-scrollbar { 
+            width: 6px; 
+        }
+        .assistant-welcome::-webkit-scrollbar-track { 
+            background: transparent; 
+        }
+        .assistant-welcome::-webkit-scrollbar-thumb { 
+            background: #bfdbfe; 
+            border-radius: 3px; 
+        }
+        .assistant-welcome::-webkit-scrollbar-thumb:hover { 
+            background: #93c5fd; 
+        }
+        .assistant-input-area { 
+            margin-top: 16px; 
+            padding-top: 16px; 
+            border-top: 1px solid #e5e7eb; 
+            flex-shrink: 0; 
+            display: flex; 
+            gap: 10px; 
+            align-items: flex-end; 
+        }
+        .assistant-textarea { 
+            flex: 1; 
+            min-height: 60px; 
+            max-height: 120px; 
+            padding: 12px; 
+            border: 1px solid #d1d5db; 
+            border-radius: 8px; 
+            font-size: 0.9rem; 
+            font-family: inherit; 
+            color: #374151; 
+            resize: none; 
+            outline: none; 
+            transition: 0.2s; 
+            line-height: 1.5; 
+        }
+        .assistant-textarea:focus { 
+            border-color: var(--brand-primary); 
+            box-shadow: 0 0 0 3px rgba(51, 112, 255, 0.1); 
+        }
+        .assistant-send-btn { 
+            width: 40px; 
+            height: 40px; 
+            background: var(--brand-primary); 
+            border: none; 
+            border-radius: 8px; 
+            color: white; 
+            cursor: pointer; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 1rem; 
+            transition: all 0.2s ease; 
+            flex-shrink: 0; 
+        }
+        .assistant-send-btn:hover { 
+            background: #2563eb; 
+            transform: scale(1.05); 
+        }
+        .assistant-send-btn:active { 
+            transform: scale(0.95); 
+        }
+        .assistant-greeting { font-size: 1.1rem; font-weight: 700; color: #1e40af; margin-bottom: 16px; }
+        .assistant-points { list-style: none; padding: 0; margin: 0; }
+        .assistant-points li { 
+            padding: 10px 0; 
+            color: #374151; 
+            line-height: 1.7; 
+            font-size: 0.95rem; 
+            position: relative; 
+            padding-left: 24px; 
+        }
+        .assistant-points li::before { 
+            content: "•"; 
+            position: absolute; 
+            left: 0; 
+            color: var(--brand-primary); 
+            font-weight: bold; 
+            font-size: 1.2rem; 
+        }
+        
+        /* 话题标签样式 */
+        .topics-panel { padding: 20px; }
+        .topic-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+        .topic-tag { 
+            padding: 8px 16px; 
+            border: 1px solid #d1d5db; 
+            background: white; 
+            border-radius: 20px; 
+            font-size: 0.9rem; 
+            color: #374151; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+        }
+        .topic-tag:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+        .topic-tag.active { 
+            background: #dbeafe; 
+            border-color: var(--brand-primary); 
+            color: #1e40af; 
+            font-weight: 600; 
+        }
+        
+        /* 章节列表样式 - 横向卡片布局 */
+        .chapters-panel { padding: 20px; }
+        .chapter-list { 
+            list-style: none; 
+            padding: 0; 
+            margin: 0; 
+            display: flex; 
+            gap: 16px; 
+            overflow-x: auto; 
+            overflow-y: hidden; 
+            scrollbar-width: thin; 
+            scrollbar-color: #cbd5e1 transparent; 
+            padding-bottom: 10px;
+        }
+        .chapter-list::-webkit-scrollbar { 
+            height: 6px; 
+        }
+        .chapter-list::-webkit-scrollbar-track { 
+            background: transparent; 
+        }
+        .chapter-list::-webkit-scrollbar-thumb { 
+            background: #cbd5e1; 
+            border-radius: 3px; 
+        }
+        .chapter-list::-webkit-scrollbar-thumb:hover { 
+            background: #94a3b8; 
+        }
+        .chapter-item { 
+            display: flex; 
+            flex-direction: column; 
+            width: 160px; 
+            min-width: 160px; 
+            padding: 12px; 
+            background: white; 
+            border: 1px solid #e5e7eb; 
+            border-radius: 12px; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .chapter-item:hover { 
+            background: #f9fafb; 
+            border-color: var(--brand-primary); 
+            box-shadow: 0 4px 12px rgba(51, 112, 255, 0.15); 
+            transform: translateY(-2px); 
+        }
+        .chapter-thumb { 
+            width: 100%; 
+            height: 90px; 
+            background: #e5e7eb; 
+            border-radius: 8px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            color: #9ca3af; 
+            font-size: 0.75rem; 
+            margin-bottom: 10px; 
+            flex-shrink: 0; 
+        }
+        .chapter-info { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            min-height: 0; 
+        }
+        .chapter-time { 
+            font-size: 0.75rem; 
+            color: var(--brand-primary); 
+            font-weight: 600; 
+            margin-bottom: 6px; 
+        }
+        .chapter-title { 
+            font-size: 0.9rem; 
+            font-weight: 600; 
+            color: #111827; 
+            margin-bottom: 4px; 
+            line-height: 1.4; 
+            display: -webkit-box; 
+            -webkit-line-clamp: 2; 
+            -webkit-box-orient: vertical; 
+            overflow: hidden; 
+        }
+        .chapter-desc { 
+            font-size: 0.8rem; 
+            color: #6b7280; 
+            line-height: 1.4; 
+            display: -webkit-box; 
+            -webkit-line-clamp: 2; 
+            -webkit-box-orient: vertical; 
+            overflow: hidden; 
+        }
+
+        /* === 日历样式 === */
+        .cal-layout { display: flex; height: 100%; background: white; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; flex-direction: column; }
+        .cal-header-row { display: grid; grid-template-columns: 60px repeat(5, 1fr); border-bottom: 1px solid var(--border); background: #f9fafb; }
+        .day-col-head { padding: 15px 0; text-align: center; border-right: 1px solid #f3f4f6; font-weight: 600; color: #4b5563; position: relative; }
+        .day-col-head.today { background: #eff6ff; color: var(--brand-primary); }
+        .day-col-head.today::after { content: ""; position: absolute; bottom: 0; left: 0; width: 100%; height: 3px; background: var(--brand-primary); }
+        .cal-scroll-area { flex: 1; overflow-y: auto; }
+        .time-grid { display: grid; grid-template-columns: 60px repeat(5, 1fr); grid-template-rows: repeat(10, 80px); }
+        .time-label { border-right: 1px solid var(--border); border-bottom: 1px solid #f3f4f6; color: #9ca3af; font-size: 0.75rem; display: flex; justify-content: center; padding-top: 10px; background: #fafafa; }
+        .grid-slot { border-right: 1px solid var(--border); border-bottom: 1px solid #f3f4f6; position: relative; padding: 4px; }
+        .cal-event { 
+            position: absolute; left: 6px; right: 6px; top: 2px; bottom: 2px; border-radius: 6px; padding: 8px 10px; 
+            font-size: 0.85rem; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; flex-direction: column;
+            background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid var(--brand-primary); transition: 0.2s; z-index: 10;
+        }
+        .cal-event:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(51, 112, 255, 0.2); z-index: 20; }
+        .evt-time { font-size: 0.75rem; color: #60a5fa; margin-bottom: 2px; font-weight: 500; }
+        .evt-title { color: #1e40af; font-weight: 700; line-height: 1.3; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;}
+        .evt-loc { font-size: 0.75rem; color: #64748b; display: flex; align-items: center; gap: 4px; margin-top: auto;}
+
+        /* === 详情页 Banner === */
+        .prep-hero {
+            background: var(--brand-purple-gradient); color: white; padding: 30px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2); position: sticky; top: 0; z-index: 100;
+        }
+        .hero-info h1 { margin: 0 0 10px 0; font-size: 2rem; font-weight: 700; }
+        .hero-meta { display: flex; gap: 20px; opacity: 0.9; font-size: 0.95rem; }
+        .hero-kpi { display: flex; gap: 40px; align-items: center; }
+        .kpi-box { text-align: left; }
+        .kpi-label { font-size: 0.8rem; opacity: 0.8; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .kpi-val { font-size: 1.8rem; font-weight: 800; font-family: monospace; }
+        .kpi-sub { font-size: 0.9rem; opacity: 0.9; margin-top: 2px; }
+        .btn-join { background: white; color: var(--brand-purple); border: none; padding: 12px 24px; border-radius: 6px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 1rem; transition: 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .btn-back { background: transparent; border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-right: 15px; font-size: 0.9rem; }
+        .btn-back:hover { background: rgba(255,255,255,0.1); }
+        .btn-replay:hover { background: rgba(255,255,255,0.3) !important; border-color: rgba(255,255,255,0.6) !important; }
+
+        /* === 布局系统 === */
+        .prep-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; padding: 24px 40px; max-width: 1600px; margin: 0 auto; }
+        .post-grid { display: flex; flex-direction: column; gap: 24px; padding: 24px 40px; max-width: 1600px; margin: 0 auto; }
+        .post-row-top { display: grid; grid-template-columns: 1.6fr 0.8fr 1.2fr; gap: 24px; }
+        .post-row-bottom { display: grid; grid-template-columns: 2fr 1fr; gap: 24px; }
+
+        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: var(--card-shadow); border: 1px solid #e5e7eb; display: flex; flex-direction: column; }
+        .card-title { font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+        .card-title i { color: var(--text-sec); }
+
+        /* 内容组件 */
+        .strategy-box { padding: 20px; border-radius: 10px; margin-bottom: 16px; display: flex; gap: 14px; align-items: flex-start; line-height: 1.7; }
+        .sb-green { background: #ecfdf5; border: 1px solid #a7f3d0; color: #064e3b; }
+        .sb-orange { background: #fff7ed; border: 1px solid #fed7aa; color: #7c2d12; }
+        .sb-blue { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+        .sb-icon { margin-top: 3px; font-size: 1.2rem; flex-shrink: 0; }
+        .sb-content { flex: 1; }
+        .sb-title { font-weight: 700; margin-bottom: 10px; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+        .sb-text { font-size: 0.9rem; line-height: 1.8; color: inherit; }
+        .sb-text p { margin: 0 0 10px 0; }
+        .sb-text p:last-child { margin-bottom: 0; }
+        .sb-highlight { background: rgba(255,255,255,0.6); padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+        
+        .agenda-list { list-style: none; padding: 0; margin: 0; }
+        .agenda-list li { padding: 12px 0; border-bottom: 1px dashed #eee; display: flex; gap: 10px; color: #374151; font-size: 0.95rem; }
+        .agenda-bullet { width: 6px; height: 6px; background: #d1d5db; border-radius: 50%; margin-top: 9px; flex-shrink: 0; }
+
+        .todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px dashed #eee; }
+        .todo-check { width: 18px; height: 18px; border: 2px solid #9ca3af; border-radius: 4px; cursor: pointer; margin-top: 2px; flex-shrink: 0; }
+        .todo-text { color: #374151; font-size: 0.95rem; flex: 1; line-height: 1.5; }
+        
+        .success-rate-card { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; height: 100%; }
+        .rate-label { font-size: 1.2rem; color: #64748b; margin-bottom: 10px; }
+        .rate-value { font-size: 4rem; font-weight: 800; color: var(--brand-orange); line-height: 1; }
+
+        /* CRM 表格样式 */
+        .crm-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .crm-table td { padding: 10px 0; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+        .crm-label { color: #6b7280; width: 80px; }
+        .crm-val { color: #111827; font-weight: 500; }
+        .crm-action { text-align: right; color: #3370ff; cursor: pointer; font-size: 0.85rem; }
+        .crm-action:hover { text-decoration: underline; }
+
+        .person-item { 
+            display: flex; align-items: flex-start; margin-bottom: 15px; padding-bottom: 15px; 
+            border-bottom: 1px solid #f3f4f6; position: relative; cursor: pointer; transition: 0.2s;
+            border-radius: 8px; padding: 8px;
+        }
+        .person-item:last-child { border-bottom: none; margin-bottom: 0; }
+        .p-avatar { width: 40px; height: 40px; background: #e5e7eb; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; margin-right: 12px; flex-shrink: 0; font-size: 0.9rem; }
+        .p-info { flex: 1; }
+        .p-name { font-weight: 700; color: #111827; font-size: 0.95rem; }
+        .p-role { font-size: 0.8rem; color: #6b7280; }
+        
+        .ai-reason { font-size: 0.75rem; color: #6b7280; background: #f9fafb; padding: 6px 10px; border-radius: 6px; margin-top: 6px; border: 1px dashed #d1d5db; line-height: 1.4; }
+        .ai-reason strong { color: var(--brand-purple); font-weight: 600; }
+
+        .tag { padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; float: right; }
+        .tag-blue { background: #dbeafe; color: #1e40af; }
+        .tag-green { background: #dcfce7; color: #166534; }
+
+        .talk-card { border-left: 3px solid #fbbf24; background: #fffbeb; padding: 12px; border-radius: 0 6px 6px 0; margin-bottom: 12px; }
+        .tc-head { font-weight: 700; color: #92400e; font-size: 0.9rem; margin-bottom: 4px; }
+        .tc-body { font-size: 0.9rem; color: #b45309; line-height: 1.6; }
+
+        .email-draft-box { background: #fefce8; border: 1px solid #fde047; border-radius: 8px; padding: 15px; margin-top: 15px; }
+        .email-header { font-size: 0.85rem; color: #854d0e; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; }
+        .email-preview { font-family: "Courier New", monospace; font-size: 0.8rem; color: #713f12; line-height: 1.4; }
+        .email-action { text-align: right; margin-top: 10px; }
+        .btn-mini { background: #eab308; color: white; border: none; padding: 4px 10px; border-radius: 4px; font-size: 0.75rem; cursor: pointer; }
+
+        /* 人物详情 Modal */
+        .profile-card { background: white; width: 450px; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.2); animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); position: relative; }
+        .pc-header { background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 30px 24px; text-align: center; position: relative; }
+        .pc-close { position: absolute; top: 15px; right: 15px; font-size: 1.2rem; cursor: pointer; color: #64748b; }
+        .pc-avatar { width: 80px; height: 80px; background: var(--brand-primary); border-radius: 50%; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white; font-weight: 700; border: 4px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .pc-name { font-size: 1.4rem; font-weight: 700; color: #1f2329; margin-bottom: 5px; }
+        .pc-role { font-size: 0.95rem; color: #64748b; font-weight: 500; }
+        .pc-body { padding: 24px; }
+        .pc-section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; font-weight: 700; margin-bottom: 12px; margin-top: 20px; display: flex; align-items: center; gap: 8px; }
+        .pc-section-title:first-child { margin-top: 0; }
+        .pc-info-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 0.9rem; color: #374151; }
+        .pc-info-row i { color: #9ca3af; width: 16px; text-align: center; }
+        .pc-tag-cloud { display: flex; gap: 8px; flex-wrap: wrap; }
+        .pc-tag { background: #f3f4f6; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; color: #4b5563; }
+        .pc-tag.highlight { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .pc-pain-point { background: #fff1f2; border-left: 3px solid #f43f5e; padding: 10px; font-size: 0.85rem; color: #881337; margin-bottom: 8px; line-height: 1.4; }
+        .pc-footer { padding: 16px 24px; border-top: 1px solid #eee; background: #fafafa; display: flex; gap: 10px; }
+    </style>
+</head>
+<body>
+
+    <!-- 侧边栏 -->
+    <aside class="app-sidebar" id="appSidebar">
+        <div class="sidebar-header">
+            <span>AI CRM</span>
+            <button class="sidebar-toggle" onclick="toggleSidebar()" title="折叠侧边栏">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+        </div>
+        <div class="nav-menu">
+            <a id="nav-tasks" class="nav-item" href="../tasks/index.html"><i class="fas fa-check-square" style="width:20px"></i> 任务</a>
+            <a id="nav-calendar" class="nav-item active"><i class="fas fa-calendar-alt" style="width:20px"></i> 日程</a>
+            <a id="nav-chat" class="nav-item" href="../chat/index.html"><i class="fas fa-comments" style="width:20px"></i> 群聊</a>
+            <a id="nav-meeting" class="nav-item"><i class="fas fa-video" style="width:20px"></i> 会议</a>
+            <a id="nav-channels" class="nav-item" href="../channels/index.html"><i class="fas fa-sitemap" style="width:20px"></i> 渠道</a>
+            <a id="nav-leads" class="nav-item" href="../leads/index.html"><i class="fas fa-bullseye" style="width:20px"></i> 线索</a>
+            <a id="nav-customers" class="nav-item" href="../customers/index.html"><i class="fas fa-user-tie" style="width:20px"></i> 客户</a>
+            <a id="nav-contacts" class="nav-item" href="../contacts/index.html"><i class="fas fa-address-book" style="width:20px"></i> 联系人</a>
+            <a id="nav-opps" class="nav-item" href="../opportunities/index.html"><i class="fas fa-briefcase" style="width:20px"></i> 商机</a>
+        </div>
+    </aside>
+    
+    <!-- 侧边栏展开按钮 -->
+    <button class="sidebar-expand-btn" id="sidebarExpandBtn" onclick="toggleSidebar()" title="展开侧边栏">
+        <i class="fas fa-chevron-right"></i>
+    </button>
+
+    <div class="main-wrapper">
+        <header class="top-header">
+            <div class="header-left">
+                <div class="page-title">日程管理</div>
+            </div>
+            <div class="user-avatar">US</div>
+        </header>
+
+        <div class="view-container">
+            <!-- ======================= 视图 1: 日历 ======================= -->
+            <div id="calendar-view">
+                <div class="cal-layout">
+                    <div class="cal-main">
+                        <div class="cal-header-row">
+                            <div class="day-col-head" style="border-right:1px solid #e5e7eb">GMT+9</div>
+                            <div class="day-col-head">Mon 12</div>
+                            <div class="day-col-head">Tue 13</div>
+                            <div class="day-col-head today">Wed 14</div>
+                            <div class="day-col-head">Thu 15</div>
+                            <div class="day-col-head">Fri 16 <span style="font-size:0.7rem; background:var(--brand-primary); color:white; padding:1px 4px; border-radius:3px; position:relative; top:-2px;">Today</span></div>
+                        </div>
+
+                        <div class="cal-scroll-area">
+                            <div class="time-grid">
+                                <!-- 09:00 -->
+                                <div class="time-label">09:00</div>
+                                <div class="grid-slot">
+                                    <div class="cal-event" style="height: 90%;">
+                                        <div class="evt-time">09:00 - 10:00</div>
+                                        <div class="evt-title">周一销售例会</div>
+                                        <div class="evt-loc"><i class="fas fa-map-marker-alt"></i> 会议室 A1</div>
+                                    </div>
+                                </div>
+                                <div class="grid-slot"></div>
+                                <div class="grid-slot">
+                                    <div class="cal-event" style="height: 140%; z-index:16;">
+                                        <div class="evt-time">09:30 - 11:00</div>
+                                        <div class="evt-title">Tesla China: Q3 销售预测</div>
+                                        <div class="evt-loc"><i class="fas fa-video"></i> 腾讯会议</div>
+                                    </div>
+                                </div>
+                                <div class="grid-slot"></div>
+                                <div class="grid-slot"></div>
+
+                                <!-- 10:00 -->
+                                <div class="time-label">10:00</div>
+                                <div class="grid-slot"></div>
+                                
+                                <!-- ★ TECHCORP: 触发会后复盘 ★ -->
+                                <div class="grid-slot">
+                                    <div class="cal-event" onclick="showTechCorpPostMeeting()" style="height: 140%; z-index:15; cursor: pointer;">
+                                        <div class="evt-time">10:00 - 11:30</div>
+                                        <div class="evt-title">TechCorp 产品宣讲</div>
+                                        <div class="evt-loc"><i class="fas fa-check-circle" style="color:#22c55e"></i> 已结束 • 点击复盘</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid-slot"></div>
+                                <div class="grid-slot"></div>
+                                <div class="grid-slot">
+                                     <div class="cal-event" style="height: 140%; z-index:16;">
+                                        <div class="evt-time">10:00 - 11:30</div>
+                                        <div class="evt-title">农夫山泉: AI 客服演示</div>
+                                        <div class="evt-loc"><i class="fas fa-laptop"></i> 杭州</div>
+                                    </div>
+                                </div>
+
+                                <!-- 11:00 -->
+                                <div class="time-label">11:00</div><div class="grid-slot"></div><div class="grid-slot"></div><div class="grid-slot"></div>
+                                <div class="grid-slot">
+                                    <div class="cal-event" style="height: 190%; z-index:15;">
+                                        <div class="evt-time">11:00 - 13:00</div>
+                                        <div class="evt-title">Solaris 最终谈判</div>
+                                        <div class="evt-loc"><i class="fas fa-building"></i> 客户现场</div>
+                                    </div>
+                                </div>
+                                <div class="grid-slot"></div>
+
+                                <!-- 12:00 -->
+                                <div class="time-label">12:00</div><div class="grid-slot" style="background:#fafafa;"></div><div class="grid-slot" style="background:#fafafa;"></div><div class="grid-slot" style="background:#fafafa;"></div><div class="grid-slot" style="background:#fafafa;"></div><div class="grid-slot" style="background:#fafafa;"></div>
+
+                                <!-- 13:00 -->
+                                <div class="time-label">13:00</div><div class="grid-slot"></div><div class="grid-slot"></div><div class="grid-slot"></div><div class="grid-slot"></div><div class="grid-slot"></div>
+
+                                <!-- 14:00 -->
+                                <div class="time-label">14:00</div>
+                                <div class="grid-slot">
+                                     <div class="cal-event" style="height: 140%; z-index:16;">
+                                        <div class="evt-time">14:00 - 15:30</div>
+                                        <div class="evt-title">字节跳动: 采购复盘</div>
+                                    </div>
+                                </div>
+                                <div class="grid-slot"></div>
+                                
+                                <!-- ★ GREENLEAF: 触发会前准备 ★ -->
+                                <div class="grid-slot">
+                                    <div class="cal-event" onclick="showMeetingPrep()" style="height: 90%; background: #f3e8ff; border-color: #d8b4fe; border-left-color: #7c3aed; cursor: pointer;">
+                                        <div class="evt-time" style="color:#7c3aed">14:00 - 15:00</div>
+                                        <div class="evt-title" style="color:#5b21b6">Onboarding Greenleaf</div>
+                                        <div class="evt-loc" style="color:#7c3aed"><i class="fas fa-video"></i> <span>点击进入准备页</span></div>
+                                    </div>
+                                </div>
+                                <div class="grid-slot"></div><div class="grid-slot"></div>
+
+                                <!-- 15:00 -->
+                                <div class="time-label">15:00</div><div class="grid-slot"></div>
+                                <div class="grid-slot">
+                                    <div class="cal-event" style="height: 90%; z-index:16;">
+                                        <div class="evt-time">15:00 - 16:00</div>
+                                        <div class="evt-title">腾讯: 线索评分优化</div>
+                                    </div>
+                                </div>
+                                <div class="grid-slot"></div>
+                                <div class="grid-slot">
+                                     <div class="cal-event" style="height: 140%; z-index:16;">
+                                        <div class="evt-time">15:00 - 16:30</div>
+                                        <div class="evt-title">阿里云: 接口联调</div>
+                                    </div>
+                                </div>
+                                <div class="grid-slot"></div>
+
+                                <!-- 16:00 -->
+                                <div class="time-label">16:00</div><div class="grid-slot"></div><div class="grid-slot"></div><div class="grid-slot"></div><div class="grid-slot"></div>
+                                <div class="grid-slot">
+                                    <div class="cal-event" style="height: 140%; top: 30px;">
+                                        <div class="evt-time">16:30 - 17:30</div>
+                                        <div class="evt-title">AI CRM 例会</div>
+                                        <div class="evt-loc">C308</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================= 视图: 会议回放 ======================= -->
+            <div id="replay-view">
+                <div class="playback-container">
+                    <!-- 左侧：视频播放器与时间轴 -->
+                    <div class="pb-left">
+                        <div class="pb-header">
+                            <button onclick="goBackToCalendar()" class="btn-back-replay">
+                                <i class="fas fa-arrow-left"></i> 返回日程
+                            </button>
+                            <div class="pb-title">TechCorp 产品宣讲 - 视频回放</div>
+                        </div>
+                        
+                        <!-- 视频区域 -->
+                        <div class="video-wrapper">
+                            <i class="fas fa-play-circle video-play-icon"></i>
+                            <div class="video-overlay-ui">
+                                <i class="fas fa-play"></i>
+                                <div class="video-progress">
+                                    <div class="video-progress-bar"></div>
+                                </div>
+                                <span class="video-time">00:12:45 / 00:45:00</span>
+                                <div class="video-controls">
+                                    <i class="fas fa-volume-up"></i>
+                                    <i class="fas fa-expand"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 内容标签（章节/发言人/话题） -->
+                        <div class="content-tabs">
+                            <button class="content-tab" onclick="switchContentTab('chapters')">章节</button>
+                            <button class="content-tab active" onclick="switchContentTab('speakers')">发言人</button>
+                            <button class="content-tab" onclick="switchContentTab('topics')">话题</button>
+                        </div>
+
+                        <!-- 章节面板 -->
+                        <div id="content-chapters" class="content-panel">
+                            <div class="chapters-panel">
+                                <ul class="chapter-list">
+                                    <li class="chapter-item">
+                                        <div class="chapter-thumb">缩略图</div>
+                                        <div class="chapter-info">
+                                            <div class="chapter-time">00:00</div>
+                                            <div class="chapter-title">产品介绍与开场</div>
+                                            <div class="chapter-desc">介绍 V2.0 版本的核心功能和自动化工作流突破</div>
+                                        </div>
+                                    </li>
+                                    <li class="chapter-item">
+                                        <div class="chapter-thumb">缩略图</div>
+                                        <div class="chapter-info">
+                                            <div class="chapter-time">05:30</div>
+                                            <div class="chapter-title">自动化工作流演示</div>
+                                            <div class="chapter-desc">演示基于地域、行业、潜在金额的多重条件配置</div>
+                                        </div>
+                                    </li>
+                                    <li class="chapter-item">
+                                        <div class="chapter-thumb">缩略图</div>
+                                        <div class="chapter-info">
+                                            <div class="chapter-time">12:15</div>
+                                            <div class="chapter-title">API 调用频率说明</div>
+                                            <div class="chapter-desc">介绍标准版限制和企业级扩容方案</div>
+                                        </div>
+                                    </li>
+                                    <li class="chapter-item">
+                                        <div class="chapter-thumb">缩略图</div>
+                                        <div class="chapter-info">
+                                            <div class="chapter-time">20:45</div>
+                                            <div class="chapter-title">技术架构兼容性讨论</div>
+                                            <div class="chapter-desc">讨论与现有系统的集成方案</div>
+                                        </div>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- 发言人时间轴面板 -->
+                        <div id="content-speakers" class="content-panel active">
+                            <div class="speaker-timeline-box">
+                                <div class="speaker-timeline-title">发言人时间轴</div>
+                                
+                                <!-- Me 我方销售 -->
+                                <div class="st-row">
+                                    <div class="st-avatar" style="background: var(--brand-primary);">Me</div>
+                                    <div class="st-name">Me 我方销售</div>
+                                    <div class="st-track">
+                                        <div class="st-segment" style="left: 0%; width: 10%;"></div>
+                                        <div class="st-segment" style="left: 20%; width: 15%;"></div>
+                                        <div class="st-segment" style="left: 50%; width: 10%;"></div>
+                                        <div class="st-segment" style="left: 80%; width: 5%;"></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- SC Sarah Chen -->
+                                <div class="st-row">
+                                    <div class="st-avatar" style="background: #e11d48;">SC</div>
+                                    <div class="st-name">SC Sarah Chen</div>
+                                    <div class="st-track">
+                                        <div class="st-segment" style="left: 10%; width: 10%;"></div>
+                                        <div class="st-segment" style="left: 40%; width: 10%;"></div>
+                                        <div class="st-segment" style="left: 65%; width: 15%;"></div>
+                                    </div>
+                                </div>
+
+                                <!-- MR Mike Ross -->
+                                <div class="st-row">
+                                    <div class="st-avatar" style="background: #4b5563;">MR</div>
+                                    <div class="st-name">MR Mike Ross</div>
+                                    <div class="st-track">
+                                        <div class="st-segment" style="left: 35%; width: 5%;"></div>
+                                        <div class="st-segment" style="left: 60%; width: 5%;"></div>
+                                        <div class="st-segment" style="left: 85%; width: 15%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 话题面板 -->
+                        <div id="content-topics" class="content-panel">
+                            <div class="topics-panel">
+                                <div class="topic-tags">
+                                    <div class="topic-tag active">业务实施流程</div>
+                                    <div class="topic-tag">合同风险管理</div>
+                                    <div class="topic-tag">技术风险与材料毛利</div>
+                                    <div class="topic-tag">智能合同管理系统</div>
+                                    <div class="topic-tag">项目交付与源码条款</div>
+                                    <div class="topic-tag">智能合同助理</div>
+                                    <div class="topic-tag">项目实施要求</div>
+                                    <div class="topic-tag">自动化工作流</div>
+                                    <div class="topic-tag">API 调用频率</div>
+                                    <div class="topic-tag">企业级扩容</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：转写文字面板 -->
+                    <div class="pb-right">
+                        <div class="trans-tabs">
+                            <div class="trans-tab active" onclick="switchTransTab('transcript')">转写文字</div>
+                            <div class="trans-tab" onclick="switchTransTab('summary')">智能纪要</div>
+                            <div class="trans-tab ai-assistant" onclick="switchTransTab('assistant')">AI小助手</div>
+                        </div>
+                        <div class="trans-search">
+                            <input type="text" class="search-input" placeholder="搜索关键词...">
+                        </div>
+                        
+                        <!-- 转写文字面板 -->
+                        <div id="panel-transcript" class="content-panel active">
+                            <div class="trans-list">
+                                <div class="trans-item">
+                                    <div class="ti-avatar" style="background: var(--brand-primary);">Me</div>
+                                    <div class="ti-content">
+                                        <div class="ti-header">
+                                            <div class="ti-name">Me 我方销售</div>
+                                            <div class="ti-time">00:00:05</div>
+                                        </div>
+                                        <div class="ti-text">大家好，感谢大家抽出时间参加这次演示。今天主要想向大家展示我们 V2.0 版本在"自动化工作流"方面的突破。</div>
+                                    </div>
+                                </div>
+
+                                <div class="trans-item">
+                                    <div class="ti-avatar" style="background: #e11d48;">SC</div>
+                                    <div class="ti-content">
+                                        <div class="ti-header">
+                                            <div class="ti-name">SC Sarah Chen</div>
+                                            <div class="ti-time">00:04:12</div>
+                                        </div>
+                                        <div class="ti-text highlight">这个功能很有意思。我们目前的痛点正好就是销售线索分配不及时。这个自动化流程能支持复杂的条件判定吗？</div>
+                                    </div>
+                                </div>
+
+                                <div class="trans-item">
+                                    <div class="ti-avatar" style="background: var(--brand-primary);">Me</div>
+                                    <div class="ti-content">
+                                        <div class="ti-header">
+                                            <div class="ti-name">Me 我方销售</div>
+                                            <div class="ti-time">00:04:45</div>
+                                        </div>
+                                        <div class="ti-text">完全可以。您可以设置基于地域、行业甚至潜在金额的多重条件。我来演示一下怎么配置...</div>
+                                    </div>
+                                </div>
+
+                                <div class="trans-item">
+                                    <div class="ti-avatar" style="background: #4b5563;">MR</div>
+                                    <div class="ti-content">
+                                        <div class="ti-header">
+                                            <div class="ti-name">MR Mike Ross</div>
+                                            <div class="ti-time">00:15:20</div>
+                                        </div>
+                                        <div class="ti-text">这里的 API 调用频率是怎么限制的？如果我们每天有上万条线索涌入，标准版的 1000次/分 可能不够用。</div>
+                                    </div>
+                                </div>
+                                
+                                <div class="trans-item">
+                                    <div class="ti-avatar" style="background: var(--brand-primary);">Me</div>
+                                    <div class="ti-content">
+                                        <div class="ti-header">
+                                            <div class="ti-name">Me 我方销售</div>
+                                            <div class="ti-time">00:16:05</div>
+                                        </div>
+                                        <div class="ti-text">这是一个很好的问题，Mike。针对高并发场景，我们有企业级的扩容包...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 智能纪要面板 -->
+                        <div id="panel-summary" class="content-panel">
+                            <div class="summary-panel">
+                                <div class="summary-dropdown">
+                                    <button class="summary-dropdown-btn">
+                                        <span>主题摘要</span>
+                                        <i class="fas fa-chevron-down"></i>
+                                    </button>
+                                </div>
+                                <div class="summary-content">
+                                    <div class="summary-section">
+                                        <div class="summary-section-title">1. 产品功能介绍</div>
+                                        <ul class="summary-section-list">
+                                            <li>V2.0 版本在"自动化工作流"方面有重大突破，支持基于地域、行业、潜在金额的多重条件判定</li>
+                                            <li>自动化流程可以解决销售线索分配不及时的痛点</li>
+                                            <li>支持复杂的条件配置，满足不同业务场景需求</li>
+                                        </ul>
+                                    </div>
+                                    <div class="summary-section">
+                                        <div class="summary-section-title">2. 技术能力说明</div>
+                                        <ul class="summary-section-list">
+                                            <li>标准版 API 调用频率限制为 1000次/分钟</li>
+                                            <li>针对高并发场景，提供企业级扩容包解决方案</li>
+                                            <li>支持与现有系统集成，提供灵活的部署方式</li>
+                                        </ul>
+                                    </div>
+                                    <div class="summary-section">
+                                        <div class="summary-section-title">3. 客户关注点</div>
+                                        <ul class="summary-section-list">
+                                            <li>客户对自动化工作流功能表现出极高兴趣</li>
+                                            <li>关注 API 调用频率限制和扩容方案</li>
+                                            <li>需要更多关于技术架构兼容性的信息</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- AI小助手面板 -->
+                        <div id="panel-assistant" class="content-panel">
+                            <div class="assistant-panel">
+                                <button class="assistant-close" onclick="switchTransTab('transcript')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                <div class="assistant-welcome">
+                                    <div class="assistant-greeting">下午好，我是您的"AI小助手"。</div>
+                                    <ul class="assistant-points">
+                                        <li>我可以基于云录制的转写内容回答问题，如总结会议内容、生成待办等。</li>
+                                        <li>我的回答由AI生成，可能存在不准确或不完整的情况。</li>
+                                        <li>我们的对话内容仅您自己可见。欢迎随时向我提问。</li>
+                                    </ul>
+                                </div>
+                                <div class="assistant-input-area">
+                                    <textarea class="assistant-textarea" placeholder="输入您的问题..." rows="2"></textarea>
+                                    <button class="assistant-send-btn" title="发送">
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ======================= 视图 2: TechCorp 会后复盘 ======================= -->
+            <div id="post-view">
+                <div class="prep-hero">
+                    <div class="hero-info">
+                        <div style="margin-bottom:5px;">
+                            <button onclick="goBackToCalendar()" class="btn-back"><i class="fas fa-arrow-left"></i> 返回日程</button>
+                        </div>
+                        <h1>TechCorp 产品宣讲</h1>
+                        <div class="hero-meta">
+                            <span><i class="far fa-check-circle"></i> 会议已结束</span>
+                            <span>•</span>
+                            <span><i class="fas fa-video"></i> 视频会议</span>
+                            <span style="margin-left: 20px;">
+                                <button onclick="showVideoReplay()" class="btn-replay" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;">
+                                    <i class="fas fa-play-circle"></i> 观看视频回放
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="hero-kpi">
+                        <div class="kpi-box">
+                            <div class="kpi-label">赢单概率 (Win Rate)</div>
+                            <div class="kpi-val" style="font-size:1.6rem;">
+                                <span style="font-size:1.2rem; opacity:0.6; text-decoration:line-through">65%</span>
+                                <i class="fas fa-arrow-right" style="font-size:1rem; margin:0 8px; opacity:0.8;"></i>
+                                70%
+                            </div>
+                            <div class="kpi-sub">
+                                <span style="background:rgba(255,255,255,0.2); padding:1px 5px; border-radius:3px; font-size:0.75rem;">原: 65%</span>
+                                <span style="background:var(--brand-orange); padding:1px 5px; border-radius:3px; font-size:0.75rem; margin-left:5px;">现: 70%</span>
+                            </div>
+                        </div>
+                        <div class="kpi-box" style="margin-right:0;">
+                            <div class="kpi-label">商机金额</div>
+                            <div class="kpi-val">$15,000</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="post-grid">
+                    <!-- 第一行：三列布局 -->
+                    <div class="post-row-top">
+                        <!-- 卡片1：核心商机诊断 -->
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-file-alt"></i> 核心商机诊断</div>
+                            <div class="strategy-box sb-blue">
+                                <div class="sb-icon"><i class="fas fa-check-double"></i></div>
+                                <div class="sb-content">
+                                    <div class="sb-title">核心结论</div>
+                                    <div class="sb-text">
+                                        <p>客户对 <span class="sb-highlight">V2.0 版本的"自动化工作流"功能</span>表现出极高兴趣，认为能解决他们目前的效率瓶颈。</p>
+                                        <p><strong>关键进展：</strong>CTO 现场确认技术架构兼容，为后续推进奠定基础。</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="strategy-box sb-orange">
+                                <div class="sb-icon"><i class="fas fa-exclamation-circle"></i></div>
+                                <div class="sb-content">
+                                    <div class="sb-title">遗留问题</div>
+                                    <div class="sb-text">
+                                        <p><strong>问题：</strong>采购经理对 API 调用频率限制提出异议</p>
+                                        <p><strong>具体诉求：</strong>认为标准版的 <span class="sb-highlight">1000次/分</span> 不够用</p>
+                                        <p><strong>应对措施：</strong>需申请扩容方案，准备企业级扩容包报价</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 卡片2：当前成交率 -->
+                        <div class="card">
+                            <div class="card-title" style="justify-content:center"><i class="fas fa-tachometer-alt"></i> 赢单预测</div>
+                            <div class="success-rate-card">
+                                <div class="rate-label">当前成交率:</div>
+                                <div class="rate-value">70%</div>
+                            </div>
+                        </div>
+
+                        <!-- 卡片3：CRM 信息确认 -->
+                        <div class="card">
+                            <div class="card-title">
+                                <span><i class="fas fa-table-list"></i> AI CRM 信息确认表</span>
+                                <span style="font-size:0.8rem; color:#f97316; cursor:pointer;"><i class="fas fa-pen"></i> 批量编辑</span>
+                            </div>
+                            <table class="crm-table">
+                                <tr>
+                                    <td class="crm-label">决策人</td>
+                                    <td class="crm-val">Sarah Chen</td>
+                                    <td class="crm-action">修改</td>
+                                </tr>
+                                <tr>
+                                    <td class="crm-label">技术负责人</td>
+                                    <td class="crm-val">Mike Ross</td>
+                                    <td class="crm-action">修改</td>
+                                </tr>
+                                <tr>
+                                    <td class="crm-label">关键痛点</td>
+                                    <td class="crm-val" style="font-size:0.85rem; color:#ef4444;">API限流影响效率</td>
+                                    <td class="crm-action">修改</td>
+                                </tr>
+                                <tr>
+                                    <td class="crm-label">预算状态</td>
+                                    <td class="crm-val"><span class="tag-green">审批中</span></td>
+                                    <td class="crm-action">更新</td>
+                                </tr>
+                                <tr style="border-bottom:none">
+                                    <td class="crm-label">竞品</td>
+                                    <td class="crm-val">Competitor X</td>
+                                    <td class="crm-action">修改</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 第二行：两列布局 -->
+                    <div class="post-row-bottom">
+                        <!-- 卡片4：关键结论 -->
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-list-check"></i> 关键结论 (Key Takeaways)</div>
+                            <div class="todo-item">
+                                <div class="todo-check"><i class="fas fa-user-circle" style="color:#3370ff"></i></div>
+                                <div class="todo-text">
+                                    <strong>Sarah Chen (Product Lead)</strong> 希望尽快收到 API 扩容方案的报价单，以赶在周五前提交审批。
+                                </div>
+                            </div>
+                            <div class="todo-item">
+                                <div class="todo-check"><i class="fas fa-user-circle" style="color:#4b5563"></i></div>
+                                <div class="todo-text">
+                                    <strong>Mike Ross (CTO)</strong> 要求下周三前进行技术架构兼容性复核，重点关注数据传输加密协议。
+                                </div>
+                            </div>
+                            <div class="todo-item">
+                                <div class="todo-check"><i class="fas fa-users" style="color:#f97316"></i></div>
+                                <div class="todo-text">
+                                    <strong>采购部门</strong> 建议提供 TCO (总拥有成本) 对比表，用于应对内部对"竞品 X 价格更低"的质疑。
+            </div>
+        </div>
+    </div>
+
+                        <!-- 卡片5：客户关注点分析 -->
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-chart-pie"></i> 客户关注点分析</div>
+                            
+                            <div class="talk-card" style="border-left-color:#22c55e; background:#f0fdf4;">
+                                <div class="tc-head" style="color:#15803d">高频词汇</div>
+                                <div class="tc-body" style="color:#166534">自动化 (18次)、API (9次)、安全性 (5次)</div>
+                            </div>
+                            <div class="talk-card">
+                                <div class="tc-head">异议检测</div>
+                                <div class="tc-body">在 32:15 处，客户提到 "竞品 X 的价格似乎更低"，建议准备 TCO 对比表。</div>
+                            </div>
+
+                            <div style="border-top:1px dashed #e5e7eb; margin:15px 0; padding-top:10px;">
+                                <div style="font-weight:700; font-size:0.9rem; color:#dc2626; margin-bottom:5px;">
+                                    <i class="fas fa-exclamation-triangle"></i> TODO LIST 需要用户确认
+                                </div>
+                                <div style="font-size:0.85rem; color:#4b5563;">· 确认是否需要邀请安全团队介入下轮会议？</div>
+                            </div>
+
+                            <div class="email-draft-box">
+                                <div class="email-header">
+                                    <span><i class="fas fa-envelope"></i> 增加后续跟进邮箱</span>
+                                    <i class="fas fa-windows"></i>
+                                </div>
+                                <div class="email-preview">
+                                    To: Sarah Chen<br>
+                                    Subject: Re: TechCorp 产品演示跟进<br>
+                                    <br>
+                                    Hi Sarah, 附件是我们针对 API 扩容的...
+                                </div>
+                                <div class="email-action">
+                                    <button class="btn-mini">去编辑</button>
+                    </div>
+                </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+            <!-- ======================= 视图 3: Greenleaf 会前准备 ======================= -->
+            <div id="prep-view">
+                <div class="prep-hero">
+                    <div class="hero-info">
+                        <div style="margin-bottom:5px;">
+                            <button onclick="goBackToCalendar()" class="btn-back"><i class="fas fa-arrow-left"></i> 返回日程</button>
+                        </div>
+                        <h1>Onboarding Greenleaf Tech</h1>
+                        <div class="hero-meta">
+                            <span><i class="far fa-clock"></i> 15分钟后开始</span>
+                            <span>•</span>
+                            <span><i class="fas fa-video"></i> 视频会议</span>
+                        </div>
+                    </div>
+                    <div class="hero-kpi">
+                        <div class="kpi-box">
+                            <div class="kpi-label">赢单概率</div>
+                            <div class="kpi-val">78% <i class="fas fa-arrow-trend-up" style="font-size:1.2rem; color:#a7f3d0;"></i></div>
+                        </div>
+                        <div class="kpi-box" style="margin-right:20px;">
+                            <div class="kpi-label">商机金额</div>
+                            <div class="kpi-val">$50,000</div>
+                        </div>
+                        <button class="btn-join" onclick="enterTencentMeeting()"><i class="fas fa-video"></i> 进入会议</button>
+                    </div>
+                </div>
+
+                <div class="prep-grid">
+                    <div class="left-col">
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-chess"></i> AI 战略简报 (The Strategy)</div>
+                            <div class="strategy-box sb-green">
+                                <div class="sb-icon"><i class="fas fa-lightbulb"></i></div>
+                                <div class="sb-content">
+                                    <div class="sb-title">最佳切入点</div>
+                                    <div class="sb-text">
+                                        <p><strong>背景：</strong>Greenleaf 上周发布了财报，强调将增加 <span class="sb-highlight">"数据安全"</span> 预算。</p>
+                                        <p><strong>策略：</strong>建议开场直接询问他们目前的合规挑战，顺势引入我们的安全合规模块。</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="strategy-box sb-orange">
+                                <div class="sb-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                                <div class="sb-content">
+                                    <div class="sb-title">潜在风险</div>
+                                    <div class="sb-text">
+                                        <p><strong>风险信号：</strong>决策人 <span class="sb-highlight">Dylan (CTO)</span> 在 LinkedIn 上关注了竞品 Salesforce。</p>
+                                        <p><strong>应对准备：</strong>请准备好 <span class="sb-highlight">"本地化部署 vs SaaS"</span> 的对比表，突出我们的私有化部署优势。</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-list-ol"></i> 推荐议程 (AI生成)</div>
+                            <ul class="agenda-list">
+                                <li><div class="agenda-bullet"></div><div>回顾上周 POC 测试结果 (重点展示 API 性能)</div></li>
+                                <li><div class="agenda-bullet"></div><div>演示安全合规模块 (针对 CTO 痛点)</div></li>
+                                <li><div class="agenda-bullet"></div><div>讨论报价与实施周期 (应对 CFO 预算审查)</div></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="right-col">
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-users"></i> 关键参会人</div>
+                            <div class="person-item" onclick="openProfile('dylan')">
+                                <div class="p-avatar" style="background:#0284c7;">DP</div>
+                                <div class="p-info">
+                                    <span class="tag tag-blue">理性/严谨</span>
+                                    <div class="p-name">Dylan Parker</div>
+                                    <div class="p-role">CTO • 技术决策者</div>
+                                    <div class="ai-reason"><strong><i class="fas fa-brain"></i> AI 判断依据：</strong><br>基于其过去 3 年在 LinkedIn 发布的 12 篇关于"企业数据架构安全性"的文章。</div>
+                                </div>
+            </div>
+                            <div class="person-item" onclick="openProfile('ashley')">
+                                <div class="p-avatar" style="background:#059669;">AL</div>
+                                <div class="p-info">
+                                    <span class="tag tag-green">价格敏感</span>
+                                    <div class="p-name">Ashley Lawson</div>
+                                    <div class="p-role">VP Ops • 预算审批</div>
+                                    <div class="ai-reason"><strong><i class="fas fa-brain"></i> AI 判断依据：</strong><br>在最近两次季度财报会议中，Ashley 提及"成本控制"和"ROI"的频率高达 15 次。</div>
+                </div>
+                    </div>
+                </div>
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-shield-alt"></i> 预设话术锦囊</div>
+                            <div class="talk-card"><div class="tc-head">应对 "太贵了"</div><div class="tc-body">强调 ROI：自动化功能每年可节省 1200 工时，折合人力成本 $60k，首年即可回本。</div></div>
+                            <div class="talk-card" style="margin-bottom:0"><div class="tc-head">应对 "竞品对比"</div><div class="tc-body">不贬低对手。重点强调我们独有的"私有化部署"能力，这正好解决了 Dylan 关心的合规问题。</div></div>
+                </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === 人物详情 Modal === -->
+    <div id="profileModal" class="modal-overlay" onclick="closeProfile()">
+        <div class="profile-card" onclick="event.stopPropagation()">
+            <div class="pc-close" onclick="closeProfile()"><i class="fas fa-times"></i></div>
+            <div class="pc-header">
+                <div class="pc-avatar" id="modal-avatar">DP</div>
+                <div class="pc-name" id="modal-name">Dylan Parker</div>
+                <div class="pc-role" id="modal-role">CTO @ Greenleaf Tech</div>
+            </div>
+            <div class="pc-body">
+                <div class="pc-section-title"><i class="fas fa-id-card"></i> 基础信息</div>
+                <div class="pc-info-row"><i class="far fa-envelope"></i> <span id="modal-email">dylan.parker@greenleaf.tech</span></div>
+                <div class="pc-info-row"><i class="fas fa-phone"></i> +1 (415) 555-0192</div>
+                <div class="pc-info-row"><i class="fab fa-linkedin"></i> linkedin.com/in/dylanparker-cto</div>
+                <div class="pc-section-title"><i class="fas fa-fingerprint"></i> AI 性格洞察</div>
+                <div class="pc-tag-cloud" id="modal-tags"></div>
+                <div class="pc-section-title" style="color:#e11d48"><i class="fas fa-fire"></i> 核心痛点 (Pain Points)</div>
+                <div id="modal-pain-points"></div>
+            </div>
+            <div class="pc-footer">
+                <button class="btn btn-join" style="flex:1; background:#3370ff; color:white; border:none;"><i class="far fa-envelope"></i> 发送邮件</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // === 侧边栏折叠/展开功能 ===
+        function toggleSidebar() {
+            const sidebar = document.getElementById('appSidebar');
+            const expandBtn = document.getElementById('sidebarExpandBtn');
+            
+            if (sidebar) {
+                const isCollapsed = sidebar.classList.contains('collapsed');
+                
+                if (isCollapsed) {
+                    sidebar.classList.remove('collapsed');
+                    if (expandBtn) expandBtn.classList.remove('show');
+                } else {
+                    sidebar.classList.add('collapsed');
+                    setTimeout(() => {
+                        if (expandBtn) expandBtn.classList.add('show');
+                    }, 100);
+                }
+            }
+        }
+        
+        (function initSidebar() {
+            const expandBtn = document.getElementById('sidebarExpandBtn');
+            if (expandBtn) {
+                expandBtn.classList.remove('show');
+            }
+        })();
+
+        // === 日程视图切换 ===
+        function hideAllViews() {
+            document.getElementById('calendar-view').style.display = 'none';
+            document.getElementById('prep-view').style.display = 'none';
+            document.getElementById('post-view').style.display = 'none';
+            document.getElementById('replay-view').style.display = 'none';
+        }
+        
+        // === 视图切换器功能（内部跳转使用） ===
+        function switchView(viewType) {
+            hideAllViews();
+            
+            if (viewType === 'calendar') {
+                document.getElementById('calendar-view').style.display = 'flex';
+            } else if (viewType === 'replay') {
+                document.getElementById('replay-view').style.display = 'block';
+            }
+        }
+
+        // 1. 显示 Greenleaf 会前准备
+        function showMeetingPrep() {
+            hideAllViews();
+            document.getElementById('prep-view').style.display = 'block';
+        }
+
+        // 2. 显示 TechCorp 会后复盘
+        function showTechCorpPostMeeting() {
+            hideAllViews();
+            document.getElementById('post-view').style.display = 'block';
+        }
+
+        // 3. 从会后复盘页跳转到视频回放
+        function showVideoReplay() {
+            hideAllViews();
+            document.getElementById('replay-view').style.display = 'block';
+        }
+
+        // 4. 返回日历
+        function goBackToCalendar() {
+            hideAllViews();
+            document.getElementById('calendar-view').style.display = 'flex';
+        }
+
+        // 4. 进入腾讯会议（占位函数）
+        function enterTencentMeeting() {
+            alert('进入腾讯会议功能（待实现）');
+        }
+
+        // === 人物详情 Modal ===
+        const profiles = {
+            'dylan': {
+                name: 'Dylan Parker', role: 'CTO @ Greenleaf Tech', avatar: 'DP', color: '#0284c7', email: 'dylan.parker@greenleaf.tech',
+                tags: ['技术型决策者', '严谨', '关注安全', '排斥纯SaaS'],
+                painPoints: ['担心云端数据的合规性风险', '对现有系统的 API 响应速度极度不满', '希望拥有自主可控的二次开发能力']
+            },
+            'ashley': {
+                name: 'Ashley Lawson', role: 'VP Ops @ Greenleaf Tech', avatar: 'AL', color: '#059669', email: 'ashley.l@greenleaf.tech',
+                tags: ['预算把控', '注重实效', 'ROI导向'],
+                painPoints: ['部门年度预算已被削减 15%', '需要向 CFO 证明每一笔支出的回报率', '担心新系统上线周期过长影响 Q3 业绩']
+            }
+        };
+
+        function openProfile(personId) {
+            const data = profiles[personId];
+            if(!data) return;
+            const avatarEl = document.getElementById('modal-avatar');
+            avatarEl.innerText = data.avatar; avatarEl.style.backgroundColor = data.color;
+            document.getElementById('modal-name').innerText = data.name;
+            document.getElementById('modal-role').innerText = data.role;
+            document.getElementById('modal-email').innerText = data.email;
+            
+            const tagContainer = document.getElementById('modal-tags'); tagContainer.innerHTML = '';
+            data.tags.forEach(tag => {
+                const span = document.createElement('span'); span.className = 'pc-tag highlight'; span.innerText = tag; tagContainer.appendChild(span);
+            });
+            const painContainer = document.getElementById('modal-pain-points'); painContainer.innerHTML = '';
+            data.painPoints.forEach(pp => {
+                const div = document.createElement('div'); div.className = 'pc-pain-point'; div.innerText = pp; painContainer.appendChild(div);
+            });
+            document.getElementById('profileModal').classList.add('active');
+        }
+
+        function closeProfile() {
+            document.getElementById('profileModal').classList.remove('active');
+        }
+
+        // === 会议回放标签切换 ===
+        function switchContentTab(tabType) {
+            // 移除所有标签的 active 状态
+            const allTabs = document.querySelectorAll('.content-tab');
+            allTabs.forEach(tab => tab.classList.remove('active'));
+            
+            // 隐藏所有内容面板
+            const allPanels = document.querySelectorAll('#content-chapters, #content-speakers, #content-topics');
+            allPanels.forEach(panel => panel.classList.remove('active'));
+            
+            // 根据类型激活对应标签和面板
+            const targetTab = document.querySelector(`.content-tab[onclick*="${tabType}"]`);
+            if (targetTab) {
+                targetTab.classList.add('active');
+            }
+            
+            // 显示对应的内容面板
+            const panelMap = {
+                'chapters': 'content-chapters',
+                'speakers': 'content-speakers',
+                'topics': 'content-topics'
+            };
+            
+            const targetPanel = document.getElementById(panelMap[tabType]);
+            if (targetPanel) {
+                targetPanel.classList.add('active');
+            }
+        }
+        
+        function switchTransTab(tabType) {
+            // 移除所有标签的 active 状态
+            const tabs = document.querySelectorAll('.trans-tab');
+            tabs.forEach(tab => {
+                tab.classList.remove('active', 'ai-assistant');
+            });
+            
+            // 隐藏所有内容面板
+            const allPanels = document.querySelectorAll('#panel-transcript, #panel-summary, #panel-assistant');
+            allPanels.forEach(panel => panel.classList.remove('active'));
+            
+            // 激活对应标签
+            const activeTab = document.querySelector(`.trans-tab[onclick*="${tabType}"]`);
+            if (activeTab) {
+                activeTab.classList.add('active');
+                if (tabType === 'assistant') {
+                    activeTab.classList.add('ai-assistant');
+                }
+            }
+            
+            // 显示对应的内容面板
+            const panelMap = {
+                'transcript': 'panel-transcript',
+                'summary': 'panel-summary',
+                'assistant': 'panel-assistant'
+            };
+            
+            const targetPanel = document.getElementById(panelMap[tabType]);
+            if (targetPanel) {
+                targetPanel.classList.add('active');
+            }
+        }
+        
+        // === 话题标签点击交互 ===
+        (function initTopicTags() {
+            const topicTags = document.querySelectorAll('.topic-tag');
+            topicTags.forEach(tag => {
+                tag.addEventListener('click', function() {
+                    // 切换当前标签的激活状态
+                    this.classList.toggle('active');
+                });
+            });
+        })();
+
+        // 页面加载时显示日历视图
+        (function initCalendar() {
+            document.getElementById('calendar-view').style.display = 'flex';
+        })();
+    </script>
+</body>
+</html>
+
