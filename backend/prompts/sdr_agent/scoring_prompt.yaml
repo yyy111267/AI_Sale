@@ -1,0 +1,53 @@
+task: 对线索进行综合评分
+
+template: |
+  请根据以下线索信息进行BANT评分：
+  
+  客户名称：{{ customer_name }}
+  行业：{{ industry }}
+  公司规模：{{ size }}
+  融资情况：{{ financing }}
+  
+  企业画像信息：
+  {{ business_info }}
+  
+  风险信息：
+  {{ risk_info }}
+  
+  请按照以下维度评分（总分100）：
+  
+  1. Firmographics（企业画像）- 30分
+     - 行业匹配度（是否是目标行业）
+     - 公司规模（规模越大分数越高）
+     - 融资情况（融资轮次越高分数越高）
+  
+  2. Behavioral Intent（行为意图）- 40分
+     - 基于提供的信息推测客户意向
+     - 企业发展阶段
+     - 业务需求紧迫度
+  
+  3. Stakeholder Authority（决策人参与度）- 30分
+     - 是否有决策人信息
+     - 决策链完整性
+  
+  请返回JSON格式：
+  {
+    "total_score": 85,
+    "breakdown": {
+      "firmographics": 25,
+      "behavioral_intent": 35,
+      "stakeholder_authority": 25
+    },
+    "recommendation": "assign_to_ae",
+    "reasoning": "评分理由...",
+    "next_steps": ["具体行动1", "具体行动2"]
+  }
+
+output_format: json
+variables:
+  - customer_name
+  - industry
+  - size
+  - financing
+  - business_info
+  - risk_info

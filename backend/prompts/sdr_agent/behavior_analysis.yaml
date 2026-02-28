@@ -1,0 +1,31 @@
+task: 分析客户行为意图
+
+template: |
+  请分析以下客户的行为数据，判断其购买意向：
+  
+  客户：{{ customer_name }}
+  
+  行为数据：
+  {{ behavior_data }}
+  
+  请评估：
+  1. 意向强度（0-10分）
+  2. 购买阶段（认知/考虑/决策）
+  3. 关键信号（积极/消极）
+  4. 跟进建议
+  
+  返回JSON格式：
+  {
+    "intent_score": 8,
+    "stage": "consideration",
+    "signals": {
+      "positive": ["信号1", "信号2"],
+      "negative": ["信号1"]
+    },
+    "recommendation": "跟进建议"
+  }
+
+output_format: json
+variables:
+  - customer_name
+  - behavior_data

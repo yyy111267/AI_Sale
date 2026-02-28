@@ -1,0 +1,12 @@
+task: 生成搜索策略和关键词
+
+template: |
+  基于以下画像信息，生成3-5个搜索关键词：
+  画像信息：{{ parsed_query }}
+
+  请返回JSON数组格式的关键词列表，例如：["关键词1", "关键词2", "关键词3"]
+  只返回JSON数组，不要其他文字。
+
+output_format: json_array
+variables:
+  - parsed_query

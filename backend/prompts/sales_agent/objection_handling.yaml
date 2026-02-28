@@ -1,0 +1,33 @@
+task: 处理客户异议
+
+template: |
+  客户提出了异议，请提供应对策略：
+  
+  客户：{{ customer_name }}
+  异议类型：{{ objection_type }}
+  具体内容：{{ objection_content }}
+  
+  相关话术库内容：
+  {{ scripts_from_kb }}
+  
+  请提供：
+  1. 异议分类（价格/功能/竞品/时机/其他）
+  2. 应对话术（基于知识库，个性化调整）
+  3. 处理技巧
+  4. 注意事项
+  
+  返回JSON格式：
+  {
+    "objection_category": "pricing",
+    "response_script": "应对话术...",
+    "techniques": ["技巧1", "技巧2"],
+    "warnings": ["注意事项1"],
+    "alternative_approaches": ["备选方案1"]
+  }
+
+output_format: json
+variables:
+  - customer_name
+  - objection_type
+  - objection_content
+  - scripts_from_kb

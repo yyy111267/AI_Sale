@@ -1,0 +1,44 @@
+task: 预测赢单率
+
+template: |
+  请基于以下信息预测该商机的赢单率：
+  
+  客户：{{ customer_name }}
+  当前阶段：{{ current_stage }}
+  AI评分：{{ ai_score }}
+  
+  对话历史摘要：
+  {{ conversation_summary }}
+  
+  关键指标：
+  - 决策人参与度：{{ decision_maker_engagement }}
+  - 预算确认：{{ budget_confirmed }}
+  - 竞品情况：{{ competitor_status }}
+  - 时间紧迫度：{{ urgency }}
+  
+  请评估：
+  1. 赢单概率（0-100%）
+  2. 关键成功因素
+  3. 主要风险点
+  4. 提升赢单率的建议
+  
+  返回JSON格式：
+  {
+    "win_probability": 0.72,
+    "confidence_level": "medium",
+    "success_factors": ["因素1", "因素2"],
+    "risk_factors": ["风险1", "风险2"],
+    "recommendations": ["建议1", "建议2"],
+    "expected_close_date": "2026-03-15"
+  }
+
+output_format: json
+variables:
+  - customer_name
+  - current_stage
+  - ai_score
+  - conversation_summary
+  - decision_maker_engagement
+  - budget_confirmed
+  - competitor_status
+  - urgency

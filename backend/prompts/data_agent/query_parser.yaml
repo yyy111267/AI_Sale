@@ -1,0 +1,17 @@
+task: 解析用户查询，提取关键信息
+
+template: |
+  请解析以下用户查询，提取关键信息：
+  查询：{{ query }}
+
+  请以JSON格式返回提取的信息，包括：
+  - industry: 行业
+  - location: 地区
+  - size: 规模范围
+  - other_filters: 其他筛选条件
+
+  只返回JSON，不要其他文字。
+
+output_format: json
+variables:
+  - query

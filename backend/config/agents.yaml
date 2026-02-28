@@ -1,0 +1,47 @@
+# Agent 配置文件
+
+data_agent:
+  enabled: true
+  max_results: 20
+  enrichment_enabled: true
+  retry_on_failure: true
+  cache_enabled: true
+  cache_ttl: 3600  # 缓存过期时间（秒）
+
+sdr_agent:
+  enabled: true
+  score_threshold: 70
+  auto_assign: false  # 是否自动分配高分线索给销售
+  scoring_dimensions:
+    firmographics_weight: 0.3
+    behavioral_weight: 0.4
+    authority_weight: 0.3
+  recommendations:
+    high_score_action: "assign_to_ae"  # >=80分
+    medium_score_action: "nurture"     # 60-79分
+    low_score_action: "disqualify"     # <60分
+
+sales_agent:
+  enabled: true
+  rag_enabled: true
+  suggestion_count: 3
+  conversation_context_limit: 10  # 最近N轮对话
+  auto_save_conversation: true
+  sentiment_analysis_enabled: true
+
+workflow:
+  human_in_loop_enabled: true
+  human_review_threshold: 80  # 评分>=80需要人工审核
+  retry_policy:
+    max_retries: 3
+    strategy: "exponential"
+    initial_delay: 1.0
+  timeout:
+    data_mining: 60  # 秒
+    scoring: 30
+    sales_assist: 45
+
+global:
+  debug_mode: false
+  log_level: "INFO"
+  max_concurrent_agents: 3

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI CRM Multi-Agent 业务流程图</title>
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'base',
+            themeVariables: {
+                primaryColor: '#e0f2fe',
+                edgeLabelBackground: '#ffffff',
+                tertiaryColor: '#f3e5f5'
+            }
+        });
+    </script>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f8fafc;
+            padding: 20px;
+        }
+        h1 { color: #1e293b; margin-bottom: 10px; }
+        .desc { color: #64748b; margin-bottom: 30px; }
+        .chart-container {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            max-width: 1200px;
+            width: 100%;
+            overflow: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>AI CRM Multi-Agent 业务流程图</h1>
+    <p class="desc">包含 Data Agent、SDR Agent 和 Sales Agent 的三层协作架构</p>
+    
+    <div class="chart-container">
+        <pre class="mermaid">
+graph TD
+    %% 定义样式
+    classDef human fill:#e1f5fe,stroke:#01579b,stroke-width:2px;
+    classDef agent fill:#f3e5f5,stroke:#4a148c,stroke-width:2px,stroke-dasharray: 5 5;
+    classDef system fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px;
+    
+    %% 泳道：业务人员 (SDR/AE)
+    subgraph User_Layer [👤 业务人员 (SDR/AE)]
+        direction TB
+        SDR_Check[SDR 查看清洗视图]:::human
+        SDR_Action[SDR 确认转化/跟进]:::human
+        AE_Chat[AE 进行客户沟通]:::human
+        AE_Close[AE 推进成交/关闭]:::human
+    end
+
+    %% 泳道：AI Agent 层 (核心卖点)
+    subgraph Agent_Layer [🤖 AI Agent 协作层]
+        direction TB
+        
+        %% Agent 1: 数据获取与清洗
+        Data_Agent((Data Agent\n数据清洗与打标)):::agent
+        
+        %% Agent 2: 筛选与评分
+        SDR_Agent((SDR Agent\n评分与分发)):::agent
+        
+        %% Agent 3: 销售辅助
+        Sales_Agent((Sales Agent\n话术推荐 & 预测)):::agent
+    end
+
+    %% 泳道：数据/系统层
+    subgraph System_Layer [💾 数据与知识库]
+        direction TB
+        Raw_Data[(原始线索池)]:::system
+        CRM_DB[(CRM 核心数据库)]:::system
+        Knowledge_Base[(销售知识库\n话术/案例)]:::system
+    end
+
+    %% 流程逻辑
+    
+    %% 1. 线索阶段
+    Raw_Data -->|1. 获取新线索| Data_Agent
+    Data_Agent -->|2. 自动补全信息/打标签| CRM_DB
+    CRM_DB -->|3. 触发评分任务| SDR_Agent
+    SDR_Agent -->|4. 计算 AI Score (0-100)| CRM_DB
+    
+    %% 判定逻辑
+    SDR_Agent -- Score > 80 --> High_Value{高意向线索?}
+    High_Value -- Yes --> SDR_Check
+    High_Value -- No (进入培育池) --> Auto_Nurture[自动邮件培育]:::system
+    
+    %% 2. 清洗与转化
+    SDR_Check -->|5. 依据 AI 建议判断| SDR_Action
+    SDR_Action -->|6. 转化为商机 (L4 -> O1)| CRM_DB
+    
+    %% 3. 商机跟进
+    CRM_DB -->|7. 商机分配| AE_Chat
+    AE_Chat <-->|8. 实时聊天交互| Sales_Agent
+    
+    %% Sales Agent 的内部循环
+    Knowledge_Base -.->|检索话术| Sales_Agent
+    Sales_Agent -->|9. 推荐话术/风险预警| AE_Chat
+    Sales_Agent -->|10. 实时更新赢单率 (Win Rate)| CRM_DB
+    
+    %% 4. 成交
+    AE_Chat -->|11. 依据赢单率重点突破| AE_Close
+    AE_Close -->|12. 标记成交 (Win)| CRM_DB
+    
+    %% 补充连线
+    Data_Agent -.->|引用| Knowledge_Base
+        </pre>
+    </div>
+</body>
+</html>

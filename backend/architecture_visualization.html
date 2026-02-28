@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent AI CRM 架构可视化</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .mermaid {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card p {
+            opacity: 0.9;
+        }
+        
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline-item {
+            padding: 20px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .timeline-item.completed {
+            border-left-color: #4CAF50;
+        }
+        
+        .timeline-item h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .timeline-item ul {
+            margin-left: 20px;
+        }
+        
+        .timeline-item ul li {
+            margin: 5px 0;
+            color: #666;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #4CAF50;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            margin-left: 10px;
+        }
+        
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        
+        .code-block code {
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Multi-Agent AI CRM</h1>
+            <p>完整架构可视化 - 5 阶段全部完成</p>
+        </header>
+        
+        <!-- 统计卡片 -->
+        <div class="stats">
+            <div class="stat-card">
+                <h3>5/5</h3>
+                <p>实施阶段</p>
+            </div>
+            <div class="stat-card">
+                <h3>7</h3>
+                <p>核心模块</p>
+            </div>
+            <div class="stat-card">
+                <h3>29+</h3>
+                <p>新增文件</p>
+            </div>
+            <div class="stat-card">
+                <h3>3300+</h3>
+                <p>代码行数</p>
+            </div>
+        </div>
+        
+        <!-- 系统架构图 -->
+        <div class="card">
+            <h2>🏗️ 系统架构图</h2>
+            <div class="mermaid">
+graph TB
+    subgraph "🌐 API Layer"
+        API[FastAPI Routes]
+    end
+    
+    subgraph "🤖 Agent Layer"
+        DA[Data Agent<br/>数据挖掘]
+        SA[SDR Agent<br/>智能评分]
+        SLA[Sales Agent<br/>销售辅助]
+    end
+    
+    subgraph "🔄 Orchestration Layer"
+        WF[Workflow Engine<br/>工作流引擎]
+        LG[LangGraph<br/>状态图编排]
+        HF[Human Feedback<br/>人工反馈]
+        RP[Retry Policy<br/>重试策略]
+    end
+    
+    subgraph "⚙️ Core Components"
+        PL[Prompt Loader<br/>Prompt管理]
+        MEM[Memory Manager<br/>记忆管理]
+        KB[RAG Knowledge Base<br/>知识库]
+        TR[Tool Registry<br/>工具注册表]
+        CFG[Config Manager<br/>配置管理]
+    end
+    
+    subgraph "🛠️ Tools Layer"
+        ET[External Tools<br/>外部数据工具]
+        CT[CRM Tools<br/>CRM操作工具]
+    end
+    
+    subgraph "💾 Data Layer"
+        DB[(SQLite Database)]
+        VS[(Chroma VectorDB)]
+        YML[YAML Configs]
+    end
+    
+    API --> WF
+    API --> LG
+    
+    WF --> DA
+    WF --> SA
+    WF --> SLA
+    WF --> HF
+    WF --> RP
+    
+    LG --> DA
+    LG --> SA
+    LG --> SLA
+    
+    DA --> PL
+    DA --> MEM
+    DA --> TR
+    DA --> CFG
+    
+    SA --> PL
+    SA --> MEM
+    SA --> TR
+    SA --> CFG
+    
+    SLA --> PL
+    SLA --> MEM
+    SLA --> KB
+    SLA --> TR
+    SLA --> CFG
+    
+    TR --> ET
+    TR --> CT
+    
+    CT --> DB
+    ET --> DB
+    
+    KB --> VS
+    PL --> YML
+    CFG --> YML
+    
+    style DA fill:#4CAF50,color:#fff
+    style SA fill:#2196F3,color:#fff
+    style SLA fill:#FF9800,color:#fff
+    style WF fill:#9C27B0,color:#fff
+    style LG fill:#9C27B0,color:#fff
+            </div>
+        </div>
+        
+        <!-- 工作流图 -->
+        <div class="card">
+            <h2>🔄 Lead Qualification 工作流</h2>
+            <div class="mermaid">
+graph LR
+    A[用户查询] --> B[Data Agent<br/>挖掘线索]
+    B --> C[Data Agent<br/>补全数据]
+    C --> D[SDR Agent<br/>智能评分]
+    D --> E{评分>=70?}
+    E -->|是| F[人工审核]
+    E -->|否| G[标记为低优先级]
+    F --> H{审核通过?}
+    H -->|是| I[Sales Agent<br/>生成建议]
+    H -->|否| G
+    I --> J[分配给销售]
+    
+    style B fill:#4CAF50,color:#fff
+    style C fill:#4CAF50,color:#fff
+    style D fill:#2196F3,color:#fff
+    style I fill:#FF9800,color:#fff
+    style F fill:#E91E63,color:#fff
+            </div>
+        </div>
+        
+        <!-- 实施时间线 -->
+        <div class="card">
+            <h2>📅 实施时间线</h2>
+            <div class="timeline">
+                <div class="timeline-item completed">
+                    <h3>阶段一：Prompt 工程化 <span class="badge">✅ 完成</span></h3>
+                    <ul>
+                        <li>创建 prompts/ 目录结构</li>
+                        <li>实现 PromptLoader 类（YAML + Jinja2）</li>
+                        <li>重构 DataAgent 使用 PromptLoader</li>
+                    </ul>
+                </div>
+                
+                <div class="timeline-item completed">
+                    <h3>阶段二：记忆管理 <span class="badge">✅ 完成</span></h3>
+                    <ul>
+                        <li>实现 AgentMemory（操作历史、决策记录）</li>
+                        <li>实现 ConversationMemory（对话历史）</li>
+                        <li>DataAgent 集成记忆管理</li>
+                    </ul>
+                </div>
+                
+                <div class="timeline-item completed">
+                    <h3>阶段三：RAG 知识库 <span class="badge">✅ 完成</span></h3>
+                    <ul>
+                        <li>实现 VectorStore（基于 Chroma）</li>
+                        <li>实现 RAGRetriever（语义检索）</li>
+                        <li>准备销售话术库和产品手册</li>
+                        <li>创建初始化脚本</li>
+                    </ul>
+                </div>
+                
+                <div class="timeline-item completed">
+                    <h3>阶段四：工具系统重构 <span class="badge">✅ 完成</span></h3>
+                    <ul>
+                        <li>创建 BaseTool 基类</li>
+                        <li>实现 ToolRegistry 注册表</li>
+                        <li>封装 7 个工具</li>
+                        <li>DataAgent 集成工具系统</li>
+                    </ul>
+                </div>
+                
+                <div class="timeline-item completed">
+                    <h3>阶段五：Workflow 增强 <span class="badge">✅ 完成</span></h3>
+                    <ul>
+                        <li>实现 BaseWorkflow（步骤管理、状态追踪）</li>
+                        <li>实现 RetryPolicy（3 种重试策略）</li>
+                        <li>实现 HumanFeedbackHandler（人工反馈）</li>
+                        <li>创建 LeadQualificationWorkflow</li>
+                        <li>创建 LangGraph 编排器</li>
+                        <li>配置管理模块</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 模块对比 -->
+        <div class="card">
+            <h2>📊 Before vs After</h2>
+            
+            <h3>Before（硬编码）</h3>
+            <div class="code-block">
+                <code>
+class DataAgent:
+    def __init__(self):
+        self.system_prompt = """你是Data Agent..."""  # 硬编码
+        self.llm = ChatOpenAI(...)
+    
+    def parse_query(self, query):
+        prompt = f"请解析：{query}"  # 硬编码
+        response = self.llm.invoke(prompt)
+        return response
+                </code>
+            </div>
+            
+            <h3>After（工程化）</h3>
+            <div class="code-block">
+                <code>
+class DataAgent:
+    def __init__(self):
+        self.prompt_loader = get_prompt_loader()  # Prompt 管理
+        self.memory = AgentMemory('DataAgent')    # 记忆管理
+        self.tool_registry = get_tool_registry()  # 工具注册表
+        self.system_prompt = self.prompt_loader.get_system_prompt('data_agent')
+        self.llm = ChatOpenAI(...)
+    
+    def parse_query(self, query):
+        # 使用模板
+        user_message = self.prompt_loader.get_template(
+            'data_agent', 'query_parser', query=query
+        )
+        response = self.llm.invoke(user_message)
+        
+        # 记录操作
+        self.memory.add_action('parse_query', query, result)
+        return result
+                </code>
+            </div>
+        </div>
+        
+        <!-- 快速链接 -->
+        <div class="card">
+            <h2>📚 文档导航</h2>
+            <ul style="list-style: none; padding: 0;">
+                <li style="margin: 10px 0;">
+                    <a href="#" style="color: #667eea; text-decoration: none; font-weight: bold;">
+                        📖 ARCHITECTURE.md - 完整架构文档
+                    </a>
+                </li>
+                <li style="margin: 10px 0;">
+                    <a href="#" style="color: #667eea; text-decoration: none; font-weight: bold;">
+                        🚀 QUICK_START.md - 快速启动指南
+                    </a>
+                </li>
+                <li style="margin: 10px 0;">
+                    <a href="#" style="color: #667eea; text-decoration: none; font-weight: bold;">
+                        📊 IMPLEMENTATION_SUMMARY.md - 实施总结
+                    </a>
+                </li>
+                <li style="margin: 10px 0;">
+                    <a href="#" style="color: #667eea; text-decoration: none; font-weight: bold;">
+                        🎉 COMPLETION_REPORT.md - 完成报告
+                    </a>
+                </li>
+            </ul>
+        </div>
+        
+        <footer style="text-align: center; color: white; margin-top: 40px; opacity: 0.8;">
+            <p>Multi-Agent AI CRM - 版本 v1.0 - 2026-02-03</p>
+        </footer>
+    </div>
+    
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            }
+        });
+    </script>
+</body>
+</html>

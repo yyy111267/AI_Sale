@@ -1,0 +1,41 @@
+task: 分析销售对话，提供实时建议
+
+template: |
+  请分析以下销售对话，提供策略建议：
+  
+  客户信息：
+  - 名称：{{ customer_name }}
+  - 行业：{{ industry }}
+  - 当前阶段：{{ current_stage }}
+  
+  对话内容：
+  {{ conversation_content }}
+  
+  相关知识库内容：
+  {{ knowledge_context }}
+  
+  请提供：
+  1. 客户情绪分析（积极/中性/消极）
+  2. 客户意图识别（了解产品/比价/决策/异议）
+  3. 推荐话术（基于知识库，个性化调整）
+  4. 应对策略
+  5. 下一步建议
+  
+  返回JSON格式：
+  {
+    "sentiment": "positive",
+    "intent": "pricing_inquiry",
+    "suggested_response": "推荐的回复...",
+    "strategy": "策略说明...",
+    "next_steps": ["行动1", "行动2"],
+    "win_probability": 0.75,
+    "risk_alerts": []
+  }
+
+output_format: json
+variables:
+  - customer_name
+  - industry
+  - current_stage
+  - conversation_content
+  - knowledge_context
